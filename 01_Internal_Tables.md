@@ -8700,6 +8700,7 @@ CLASS zcl_demo_abap DEFINITION
       BEGIN OF s_table_info,
         method_name           TYPE string,
         median_runtime_per_op TYPE decfloat34,
+        relative_to_min       TYPE decfloat34,
         access                TYPE enum_access,
         key_type              TYPE enum_key_type,
         ops                   TYPE i,
@@ -8742,6 +8743,8 @@ CLASS zcl_demo_abap DEFINITION
     CONSTANTS: table_lines TYPE i VALUE 10000,
                reads       TYPE i VALUE 5000,
                repetitions TYPE i VALUE 5.
+
+    METHODS relative_to_min_calc CHANGING tab TYPE tt_table_info.
 
 ENDCLASS.
 
@@ -8807,45 +8810,52 @@ CLASS zcl_demo_abap IMPLEMENTATION.
       info->median_runtime_per_op = round( val = get_median_runtime( ) / info->ops * 1000000 dec = 4 ).
     ENDLOOP.
 
-    SORT t_table_info BY median_runtime_per_op ASCENDING.
-
     write_section( out = out text = `Results sorted by runtime (median of 5 batches, microseconds per operation)` ).
     out->write( |Note: Loop overhead per read without table access (for orientation): { loop_overhead_us } microseconds| ).
     out->write( |\n| ).
     out->write( |\n| ).
+    relative_to_min_calc( CHANGING tab = t_table_info ).
     out->write( t_table_info ).
 
     write_section( out = out text = `Multiple reads on internal tables using non-unique keys` ).
     out->write( `Note: The lazy_incl variant includes the cost of the first-read secondary key index build (amortized across 1000 reads per batch). The lazy_excl variant pre-builds the index before measurement starts, excluding that cost.` ).
     out->write( |\n| ).
     out->write( |\n| ).
-    out->write( VALUE tt_table_info( FOR line IN t_table_info
+    DATA(t_table_info_filtered) = VALUE tt_table_info( FOR line IN t_table_info
                                      WHERE ( access = primary_nonuni_key_read
                                           OR access = sec_sorted_nu_read_lazy_incl
                                           OR access = sec_sorted_nu_read_lazy_excl )
-                                     ( line ) ) ).
+                                     ( line ) ).
+    relative_to_min_calc( CHANGING tab = t_table_info_filtered ).
+    out->write( t_table_info_filtered ).
 
 
     write_section( out = out text = `Multiple insertions into an internal table` ).
     out->write( `Note: The table includes the result for the insertion into a standard table using the primary table key, which is explicitly declared as non-unique (5 components).` ).
     out->write( |\n| ).
     out->write( |\n| ).
-    out->write( VALUE tt_table_info( FOR line IN t_table_info
+
+    t_table_info_filtered = VALUE tt_table_info( FOR line IN t_table_info
                                      WHERE ( access = primary_nonuni_key_insert
                                           OR access = secondary_key_insert )
-                                     ( line ) ) ).
+                                     ( line ) ).
+    relative_to_min_calc( CHANGING tab = t_table_info_filtered ).
+    out->write( t_table_info_filtered ).
 
     write_section( out = out text = `Multiple reads on internal tables reflecting secondary table key variants` ).
     out->write( `Note: Primary table key access with a standard table is included to demonstrate optimized vs. non-optimized access to standard tables.` ).
     out->write( |\n| ).
     out->write( |\n| ).
-    out->write( VALUE tt_table_info( FOR line IN t_table_info
+
+    t_table_info_filtered = VALUE tt_table_info( FOR line IN t_table_info
                                      WHERE ( access = primary_nonuni_key_read
                                           OR access = sec_sorted_nu_read_lazy_incl
                                           OR access = sec_sorted_nu_read_lazy_excl
                                           OR access = sec_sorted_uni_key_read
                                           OR access = sec_hashed_uni_key_read )
-                                     ( line ) ) ).
+                                     ( line ) ).
+    relative_to_min_calc( CHANGING tab = t_table_info_filtered ).
+    out->write( t_table_info_filtered ).
   ENDMETHOD.
 
   METHOD build_keys.
@@ -8975,6 +8985,21 @@ CLASS zcl_demo_abap IMPLEMENTATION.
   METHOD baseline_loop_only.
     LOOP AT keys INTO DATA(idx_char).
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD relative_to_min_calc.
+
+    IF tab IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SORT tab BY median_runtime_per_op ASCENDING.
+
+    DATA(min_runtime) = tab[ 1 ]-median_runtime_per_op.
+    LOOP AT tab REFERENCE INTO DATA(item).
+      item->relative_to_min = round( val = item->median_runtime_per_op / min_runtime dec = 2 ).
+    ENDLOOP.
+
   ENDMETHOD.
 
 ENDCLASS.
