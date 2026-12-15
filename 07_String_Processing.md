@@ -362,7 +362,7 @@ d = |{ cl_abap_context_info=>get_system_date( ) DATE = ENVIRONMENT }|. "01/01/20
 *& TIME
 *&---------------------------------------------------------------------*
 
-"Defining the format of a time 
+"Defining the format of a time
 "The output is just an example and depends on your settings.
 DATA(tm) = |The time is { cl_abap_context_info=>get_system_time( ) TIME = ISO }.|. "The time is 14:37:24.
 tm = |{ cl_abap_context_info=>get_system_time( ) TIME = RAW }|. "143724
@@ -379,7 +379,7 @@ DATA(ts) = |{ utclong_current( ) TIMESTAMP = SPACE }|. "2024-01-01 14:39:50.4069
 ts = |{ utclong_current( ) TIMESTAMP = ISO }|. "2024-01-01T14:39:50,4071110
 ts = |{ utclong_current( ) TIMESTAMP = USER }|. "01/01/2024 14:39:50.4072010
 ts = |{ utclong_current( ) TIMESTAMP = ENVIRONMENT }|. "01/01/2024 14:39:50.4073230
-ts = |{ utclong_current( ) }|. "2024-01-01 14:39:50.4074060 
+ts = |{ utclong_current( ) }|. "2024-01-01 14:39:50.4074060
 
 *&---------------------------------------------------------------------*
 *& TIMEZONE
@@ -430,16 +430,28 @@ s1 = |{ CONV decfloat34( - 1 / 3 ) DECIMALS = 3 }|. "'-0.333'
 "by the embedded expression represents a numeric value
 "- left without space, no +
 s1 =  |{ +1 SIGN = LEFT }|. "1
+s1 =  |{ 1 SIGN = LEFT }|. "1
+s1 =  |{ -1 SIGN = LEFT }|. "-1
 "- and + left without space
+s1 =  |{ +1 SIGN = LEFTPLUS }|. "+1
 s1 =  |{ 1 SIGN = LEFTPLUS }|. "+1
+s1 =  |{ -1 SIGN = LEFTPLUS }|. "-1
 "- left without space, blank left for +
-s1 =  |{ 1 SIGN = LEFTSPACE }|. " 1
+s1 =  |{ +1 SIGN = LEFTSPACE }|. "` 1`
+s1 =  |{ 1 SIGN = LEFTSPACE }|. "` 1`
+s1 =  |{ -1 SIGN = LEFTSPACE }|. "`-1`
 "- right without space, no +
+s1 =  |{ +1 SIGN = RIGHT }|. "1
+s1 =  |{ 1 SIGN = RIGHT }|. "1-
 s1 =  |{ -1 SIGN = RIGHT }|. "1-
 "- and + right without space
+s1 =  |{ +1 SIGN = RIGHTPLUS }|. "1+
 s1 =  |{ 1 SIGN = RIGHTPLUS }|. "1+
+s1 =  |{ -1 SIGN = RIGHTPLUS }|. "1-
 "- left without space, blank right for +
-s1 =  |{ +1 SIGN = RIGHTSPACE }|. "1
+s1 =  |{ +1 SIGN = RIGHTSPACE }|. "`1 `
+s1 =  |{ 1 SIGN = RIGHTSPACE }|. "`1 `
+s1 =  |{ -1 SIGN = RIGHTSPACE }|. "`1-`
 
 *&---------------------------------------------------------------------*
 *& ZERO
@@ -448,6 +460,7 @@ s1 =  |{ +1 SIGN = RIGHTSPACE }|. "1
 "Defining the format of the numeric value zero.
 "Only to be specified if the embedded expression has a numeric data type.
 s1 = |'{ 0 ZERO = NO }' and '{ 0 ZERO = YES }'|. "'' and '0'
+s1 = |'{ CONV decfloat34( '0.00' ) ZERO = NO }' and '{ CONV decfloat34( '0.00' ) ZERO = YES }'|. "'' and '0'
 
 *&---------------------------------------------------------------------*
 *& XSD
@@ -472,22 +485,31 @@ s1 = |{ utc XSD = YES }|. "2024-01-01T13:51:38.57088Z
 
 "Defining the style of decimal floating point numbers;
 "see the details in the ABAP Keyword Documentation.
-DATA(dcfl34) = CONV decfloat34( '-123.45600' ).
-s1 = |{ dcfl34 }|. "-123.456
+FINAL(dcfl34_plus) = CONV decfloat34( '+123.45600' ).
+FINAL(dcfl34_minus) = CONV decfloat34( '-123.45600' ).
+s1 = |{ dcfl34_plus }|. "123.456
+s1 = |{ dcfl34_minus }|. "-123.456
 "Creates the predefined format
-s1 = |{ dcfl34 STYLE = SIMPLE }|. "-123.456
+s1 = |{ dcfl34_plus STYLE = SIMPLE }|. "123.456
+s1 = |{ dcfl34_minus STYLE = SIMPLE }|. "-123.456
 "+/- added to the right, removes trailing zeros
-s1 = |{ dcfl34 STYLE = SIGN_AS_POSTFIX  }|. "123.456-
+s1 = |{ dcfl34_plus STYLE = SIGN_AS_POSTFIX  }|. "`123.456 `
+s1 = |{ dcfl34_minus STYLE = SIGN_AS_POSTFIX  }|. "123.456-
 "Retains trailing zeros
-s1 = |{ dcfl34 STYLE = SCALE_PRESERVING }|. "-123.45600
+s1 = |{ dcfl34_plus STYLE = SCALE_PRESERVING }|. "123.45600
+s1 = |{ dcfl34_minus STYLE = SCALE_PRESERVING }|. "-123.45600
 "Scientific notation; at least a two digit exponent with a plus/minus sign
-s1 = |{ dcfl34 STYLE = SCIENTIFIC }|. "-1.23456E+02
+s1 = |{ dcfl34_plus STYLE = SCIENTIFIC }|. "1.23456E+02
+s1 = |{ dcfl34_minus STYLE = SCIENTIFIC }|. "-1.23456E+02
 "Scientific notation; only one integer digit with the value 0
-s1 = |{ dcfl34 STYLE = SCIENTIFIC_WITH_LEADING_ZERO }|. "-0.123456E+03
+s1 = |{ dcfl34_plus STYLE = SCIENTIFIC_WITH_LEADING_ZERO }|. "0.123456E+03
+s1 = |{ dcfl34_minus STYLE = SCIENTIFIC_WITH_LEADING_ZERO }|. "-0.123456E+03
 "Scientific notation; exponent has 3 digits for decfloat16 and 4 digits for decfloat34
-s1 = |{ dcfl34 STYLE = SCALE_PRESERVING_SCIENTIFIC }|. "-1.2345600E+0002
+s1 = |{ dcfl34_plus STYLE = SCALE_PRESERVING_SCIENTIFIC }|. "1.2345600E+0002
+s1 = |{ dcfl34_minus STYLE = SCALE_PRESERVING_SCIENTIFIC }|. "-1.2345600E+0002
 "Technical format
-s1 = |{ dcfl34 STYLE = ENGINEERING }|. "-123.456E+00
+s1 = |{ dcfl34_plus STYLE = ENGINEERING }|. "123.456E+00
+s1 = |{ dcfl34_minus STYLE = ENGINEERING }|. "-123.456E+00
 
 *&---------------------------------------------------------------------*
 *& ALPHA
@@ -623,6 +645,7 @@ fixed-length string does not include them.
 Syntax examples:
 ``` abap
 "strlen
+"strlen
 DATA(len_c_a)   = strlen( 'abc   ' ).    "3
 DATA(len_c_b)   = strlen( '   abc   ' ). "6
 DATA(len_str_a) = strlen( `abc   ` ).    "6
@@ -636,6 +659,19 @@ len_str_a = numofchar( `   abc   ` ). "6
 
 DATA(xstr) = CONV xstring( `480065006C006C006F00200077006F0072006C0064002100` ).
 DATA(len_xstr) = xstrlen( xstr ). "24
+
+"The following example is to highlight the difference of strlen/xstrlen.
+"strlen accepts only a character-like data object of the types C, N, D, T, or STRING.
+"Therefore, the xstring is converted to string. Then strlen is applied.
+"Similarly, xstrlen accepts only a byte-like data object of the types XSTRING or X.
+DATA(str_conv) = CONV string( xstr ).
+DATA(len_xstr_strlen) = strlen( str_conv ). "48
+
+"The following example would result in a runtime error as the argument is not 
+"a character-like data object.
+FIELD-SYMBOLS <fs> TYPE any.
+ASSIGN 4 TO <fs>.
+"DATA(strlen_fs) = strlen( <fs> ).
 ```
 
 <p align="right"><a href="#top">⬆️ back to top</a></p>
